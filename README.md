@@ -18,9 +18,21 @@ A professional desktop application built with **C# (.NET 8 WPF)**, **PostgreSQL*
 ## ⚙️ Setup Instructions
 
 ### 1. Database Setup
+
+**Option A: Automated Setup (Python)**
+1. Ensure Python is installed and run: `pip install psycopg2-binary`.
+2. Open `setup_database.py` and modify the credentials (e.g., `DB_PASSWORD`) if your PostgreSQL setup uses a different password.
+3. Run the script from the root directory to automatically create the database and tables:
+   ```powershell
+   python setup_database.py
+   ```
+
+**Option B: Manual Setup**
 1. Create a PostgreSQL database named `face_attendance`.
 2. Run the schema script located at `FaceAttendance.Data/Scripts/schema.sql` to create the tables.
-3. Update the connection string in `FaceAttendance.UI/appsettings.json` if your credentials differ:
+
+**Update Connection Strings**
+Whether you used Option A or B, update the connection strings in `FaceAttendance.UI/appsettings.json` and `FaceAttendance.AdminWeb/appsettings.json` if your credentials differ:
    ```json
    "ConnectionStrings": {
      "DefaultConnection": "Host=localhost;Port=5432;Database=face_attendance;Username=postgres;Password=yourpassword"
