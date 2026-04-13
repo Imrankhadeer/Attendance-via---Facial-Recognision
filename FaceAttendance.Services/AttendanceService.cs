@@ -125,7 +125,7 @@ namespace FaceAttendance.Services
                 // 3. Match
                 Student? bestMatch = null;
                 float maxScore = 0;
-                const float Threshold = 0.25f; // ArcFace cosine similarity often falls into 0.3-0.5 range for positive matches in wild environments
+                const float Threshold = 0.15f; // Lowered to 0.15 for robustness with masks/sunglasses
 
                 foreach (var student in _cachedStudents)
                 {
@@ -182,6 +182,40 @@ namespace FaceAttendance.Services
             }
 
             return results;
+        }
+
+        public IReadOnlyList<Student> GetAllCachedStudents() => _cachedStudents.AsReadOnly();
+
+        public async Task<(bool Success, string Message)> ManualMarkAttendanceAsync(int studentId)
+        {
+            var student = _cachedStudents.FirstOrDefault(s => s.Id == studentId);
+            if (student == null) return (false, "Student not found.");
+
+            var activeSessions = await _repository.GetActiveSessionsAsync();
+            var matchingSession = activeSessions.FirstOrDefault(s => 
+                (string.IsNullOrEmpty(s.Course) || s.Course == student.Course) &&
+                (string.IsNullOrEmpty(s.Year) || s.Year == student.Year) &&
+                (string.IsNullOrEmpty(s.Semester) || s.Semester == student.Semester) &&
+                (string.IsNullOrEmpty(s.StudentGroup) || s.StudentGroup == student.StudentGroup));
+
+            if (matchingSession == null) return (false, "No Active Session");
+
+            var today = DateTime.Today;
+            var alreadyMarked = await _repository.HasAttendanceForDateAsync(student.Id, today);
+            
+            if (!alreadyMarked)
+            {
+                await _repository.MarkAttendanceAsync(new AttendanceRecord
+                {
+                    UserId = student.Id,
+                    SessionId = matchingSession.Id,
+                    Date = today,
+                    Time = DateTime.Now.TimeOfDay,
+                    Status = "Present"
+                });
+                return (true, "Attendance Marked");
+            }
+            return (true, "Already Marked");
         }
     }
 }

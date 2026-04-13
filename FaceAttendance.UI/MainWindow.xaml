@@ -6,8 +6,9 @@
         xmlns:vm="clr-namespace:FaceAttendance.UI.ViewModels"
         xmlns:views="clr-namespace:FaceAttendance.UI.Views"
         mc:Ignorable="d"
-        Title="Face Attendance System" Height="600" Width="900"
-        WindowStartupLocation="CenterScreen">
+        Title="Face Attendance System" Height="750" Width="1200"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BackgroundBrush}">
     
     <Window.Resources>
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
@@ -22,23 +23,74 @@
     </Window.Resources>
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <!-- Navigation Bar -->
-        <Border Background="#2C3E50" Padding="10">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Face Attendance" Foreground="White" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,20,0"/>
-                
-                <Button Content="Dashboard" Command="{Binding NavigateToDashboardCommand}" Padding="10,5" Margin="5"/>
-                <Button Content="Register Student" Command="{Binding NavigateToRegisterCommand}" Padding="10,5" Margin="5"/>
-                <Button Content="Take Attendance" Command="{Binding NavigateToAttendanceCommand}" Padding="10,5" Margin="5"/>
-            </StackPanel>
+        <!-- SIDEBAR -->
+        <Border Grid.Column="0" Background="{StaticResource SecondaryBrush}">
+            <Grid Margin="20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Logo/Title -->
+                <StackPanel Grid.Row="0" Margin="0,0,0,40">
+                    <TextBlock Text="FACIAL" Foreground="White" FontSize="24" FontWeight="ExtraBold"/>
+                    <TextBlock Text="ATTENDANCE" Foreground="{StaticResource PrimaryBrush}" FontSize="12" FontWeight="Bold" Margin="0,-5,0,0"/>
+                </StackPanel>
+
+                <!-- Navigation -->
+                <StackPanel Grid.Row="2">
+                    <Button Content="📊   Dashboard" 
+                            Command="{Binding NavigateToDashboardCommand}" 
+                            Style="{StaticResource SidebarButton}"/>
+                    
+                    <Button Content="👤   Register Student" 
+                            Command="{Binding NavigateToRegisterCommand}" 
+                            Style="{StaticResource SidebarButton}"/>
+                    
+                    <Button Content="🕒   Take Attendance" 
+                            Command="{Binding NavigateToAttendanceCommand}" 
+                            Style="{StaticResource SidebarButton}"/>
+                </StackPanel>
+
+                <!-- Footer -->
+                <TextBlock Grid.Row="3" Text="v1.0.0 Professional Edition" 
+                           Foreground="#80FFFFFF" FontSize="10" HorizontalAlignment="Center"/>
+            </Grid>
         </Border>
 
-        <!-- Main Content -->
-        <ContentControl Grid.Row="1" Content="{Binding CurrentViewModel}" Margin="10"/>
+        <!-- MAIN CONTENT AREA -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="80"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Border Grid.Row="0" Background="White" Padding="30,0">
+                <Grid>
+                    <TextBlock Text="TERMINAL DASHBOARD" VerticalAlignment="Center" 
+                               FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Border Background="#E1F5FE" Padding="15,8" CornerRadius="20">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Fill="#03A9F4" Margin="0,0,10,0"/>
+                                <TextBlock Text="System Online" Foreground="#0288D1" FontSize="12" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Page Content -->
+            <ContentControl Grid.Row="1" Content="{Binding CurrentViewModel}" Margin="30"/>
+        </Grid>
     </Grid>
 </Window>

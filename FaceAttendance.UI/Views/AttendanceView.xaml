@@ -3,38 +3,282 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:vm="clr-namespace:FaceAttendance.UI.ViewModels"
              mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*"/>
-            <ColumnDefinition Width="1*"/>
-        </Grid.ColumnDefinitions>
+             d:DesignHeight="700" d:DesignWidth="1100">
+    
+    <ContentControl Content="{Binding}">
+        <ContentControl.Template>
+            <ControlTemplate TargetType="ContentControl">
+                <Grid x:Name="MainGrid">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="350"/>
+                    </Grid.ColumnDefinitions>
 
-        <!-- Camera Feed -->
-        <Border BorderBrush="Gray" BorderThickness="1" Margin="0,0,10,0">
-            <StackPanel VerticalAlignment="Center">
-                 <Image Source="{Binding CameraFeed}" Stretch="Uniform" Height="400"/>
-                 <TextBlock Text="Scanning..." HorizontalAlignment="Center" Margin="5"/>
-            </StackPanel>
-        </Border>
+                    <!-- Main Camera Feed Area -->
+                    <Border Grid.Column="0" Style="{StaticResource ModernCard}" Margin="0,0,30,0" ClipToBounds="True">
+                        <Grid>
+                            <!-- Camera Feed -->
+                            <Image Source="{Binding CameraFeed}" Stretch="UniformToFill">
+                                <Image.Effect>
+                                    <BlurEffect x:Name="BlurFilter" Radius="0"/>
+                                </Image.Effect>
+                            </Image>
 
-        <!-- Recognition Result -->
-        <StackPanel Grid.Column="1" Margin="10">
-            <TextBlock Text="Attendance Mode" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
+                            <!-- Empty Feed Indicator -->
+                            <Border x:Name="EmptyStatePrompt" Background="#CC000000" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="40" CornerRadius="20" Opacity="0">
+                                <StackPanel>
+                                    <Viewbox Width="48" Height="48" Margin="0,0,0,15">
+                                        <Path Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z" Fill="White"/>
+                                    </Viewbox>
+                                    <TextBlock Text="{Binding StatusTitle}" FontSize="18" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding StatusMessage}" FontSize="14" Foreground="#ADB5BD" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                                </StackPanel>
+                            </Border>
 
-            <Border Background="#F0F3F4" Padding="15" CornerRadius="5">
-                <StackPanel>
-                    <TextBlock Text="Identified:" Foreground="Gray"/>
-                    <TextBlock Text="{Binding LastRecognizedName}" FontSize="24" FontWeight="Bold" Margin="0,0,0,10"/>
+                            <!-- Feed Dimmer/Overlay Tint -->
+                            <Border x:Name="FeedDimmer" Background="{StaticResource SuccessBrush}" Opacity="0"/>
+
+                            <!-- SUCCESS OVERLAY CONTENT -->
+                            <Grid x:Name="SuccessOverlay" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform>
+                                    <ScaleTransform x:Name="SuccessOverlayScale" ScaleX="1" ScaleY="1"/>
+                                </Grid.RenderTransform>
+                                
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <Border Background="#AAFFFFFF" CornerRadius="20" Padding="40" Margin="20">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="30" Opacity="0.2" ShadowDepth="0"/>
+                                        </Border.Effect>
+                                        <StackPanel>
+                                            <Border Width="120" Height="120" CornerRadius="60" Background="{StaticResource SuccessBrush}" Margin="0,0,0,25" HorizontalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding CurrentState}" Value="{x:Static vm:TerminalState.UnknownFace}">
+                                                                <Setter Property="Background" Value="#E17055"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Viewbox Margin="30">
+                                                    <Path x:Name="OverlayIcon" Fill="White">
+                                                        <Path.Style>
+                                                            <Style TargetType="Path">
+                                                                <Setter Property="Data" Value="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding CurrentState}" Value="{x:Static vm:TerminalState.UnknownFace}">
+                                                                        <Setter Property="Data" Value="M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Path.Style>
+                                                    </Path>
+                                                </Viewbox>
+                                            </Border>
+                                            
+                                            <TextBlock Text="{Binding StatusTitle}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="{Binding MarkedStudentName}" FontSize="32" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                                            <TextBlock Text="{Binding StatusMessage}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,5,0,0" TextWrapping="Wrap" MaxWidth="300" TextAlignment="Center"/>
+                                            <TextBlock Text="{Binding CurrentTime}" FontSize="16" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" Margin="0,15,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Side Panel (Minimal) -->
+                    <Border Grid.Column="1" Style="{StaticResource ModernCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0">
+                                <TextBlock Text="TERMINAL" FontSize="28" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,5"/>
+                                <TextBlock Text="Biometric Recognition Active" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,30"/>
+                                <Separator Background="#E9ECEF" Margin="0,0,0,30"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1">
+                                <TextBlock Text="CURRENT IDENTITY" Style="{StaticResource StatLabel}"/>
+                                <TextBlock Text="{Binding LastRecognizedName}" Style="{StaticResource StatValue}" FontSize="24" Foreground="{StaticResource PrimaryBrush}"/>
+                            </StackPanel>
+
+                            <Grid Grid.Row="2" Margin="0,20,0,0">
+                                <TextBlock Text="System observing passively" FontSize="10" Foreground="#ADB5BD" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Button Content="+" Command="{Binding OpenManualOverrideCommand}" Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Center" Background="Transparent" BorderBrush="#DEE2E6" BorderThickness="1" Foreground="#ADB5BD" Cursor="Hand" ToolTip="Manual Override"/>
+                            </Grid>
+                        </Grid>
+                    </Border>
                     
-                    <TextBlock Text="Confidence:" Foreground="Gray"/>
-                    <TextBlock Text="{Binding ConfidenceScore}" FontSize="16" Margin="0,0,0,10"/>
+                    <!-- MANUAL OVERRIDE POPUP -->
+                    <Popup IsOpen="{Binding IsManualOverrideOpen}" StaysOpen="False" PlacementTarget="{Binding ElementName=MainGrid}" Placement="Center" AllowsTransparency="True">
+                        <Border Background="White" CornerRadius="12" Padding="20" Width="400" Height="500">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="20" Opacity="0.3" ShadowDepth="5"/>
+                            </Border.Effect>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                
+                                <TextBlock Text="Manual Override" FontSize="20" FontWeight="Bold" Margin="0,0,0,15" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                
+                                <Border Grid.Row="1" Background="#F8F9FA" BorderBrush="#DEE2E6" BorderThickness="1" CornerRadius="6" Margin="0,0,0,15">
+                                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Background="Transparent" BorderThickness="0" Padding="10" Tag="Search by Name or ID..."/>
+                                </Border>
+                                
+                                <ListView Grid.Row="2" ItemsSource="{Binding FilteredStudents}" BorderThickness="0" Background="Transparent">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="5,5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14"/>
+                                                    <TextBlock Text="{Binding StudentId}" FontSize="12" Foreground="#888"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Content="Mark" Style="{StaticResource ModernButton}" Command="{Binding DataContext.MarkManualAttendanceCommand, RelativeSource={RelativeSource AncestorType=Popup}}" CommandParameter="{Binding}" Padding="10,5" Height="Auto"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </Grid>
+                        </Border>
+                    </Popup>
+                </Grid>
 
-                    <TextBlock Text="Status:" Foreground="Gray"/>
-                    <TextBlock Text="{Binding ResultMessage}" FontSize="16" Foreground="#2ECC71" TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </Grid>
+                <ControlTemplate.Triggers>
+                    <!-- Pulse Animation in Scanning -->
+                    <DataTrigger Binding="{Binding CurrentState}" Value="{x:Static vm:TerminalState.Scanning}">
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlay" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3"/>
+                                    <DoubleAnimation Storyboard.TargetName="BlurFilter" Storyboard.TargetProperty="Radius" To="0" Duration="0:0:0.5"/>
+                                    <DoubleAnimation Storyboard.TargetName="FeedDimmer" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.5"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                    </DataTrigger>
+                    
+                    <DataTrigger Binding="{Binding LastRecognizedName}" Value="-">
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="EmptyStatePrompt" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.5"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                        <DataTrigger.ExitActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="EmptyStatePrompt" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.ExitActions>
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentState}" Value="{x:Static vm:TerminalState.Confirmed}">
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlay" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3"/>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlayScale" Storyboard.TargetProperty="ScaleX" From="0.8" To="1" Duration="0:0:0.4">
+                                        <DoubleAnimation.EasingFunction>
+                                            <BackEase Amplitude="0.5" EasingMode="EaseOut"/>
+                                        </DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlayScale" Storyboard.TargetProperty="ScaleY" From="0.8" To="1" Duration="0:0:0.4">
+                                        <DoubleAnimation.EasingFunction>
+                                            <BackEase Amplitude="0.5" EasingMode="EaseOut"/>
+                                        </DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName="BlurFilter" Storyboard.TargetProperty="Radius" To="20" Duration="0:0:0.4"/>
+                                    <DoubleAnimation Storyboard.TargetName="FeedDimmer" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0:0:0.4"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                    </DataTrigger>
+                    
+                    <DataTrigger Binding="{Binding CurrentState}" Value="{x:Static vm:TerminalState.AlreadyMarked}">
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlay" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3"/>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlayScale" Storyboard.TargetProperty="ScaleX" From="0.9" To="1" Duration="0:0:0.4">
+                                        <DoubleAnimation.EasingFunction>
+                                            <BackEase Amplitude="0.3" EasingMode="EaseOut"/>
+                                        </DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlayScale" Storyboard.TargetProperty="ScaleY" From="0.9" To="1" Duration="0:0:0.4">
+                                        <DoubleAnimation.EasingFunction>
+                                            <BackEase Amplitude="0.3" EasingMode="EaseOut"/>
+                                        </DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName="BlurFilter" Storyboard.TargetProperty="Radius" To="20" Duration="0:0:0.4"/>
+                                    <DoubleAnimation Storyboard.TargetName="FeedDimmer" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0:0:0.4"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                    </DataTrigger>
+                    
+                    <DataTrigger Binding="{Binding CurrentState}" Value="{x:Static vm:TerminalState.NoSession}">
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlay" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3"/>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlayScale" Storyboard.TargetProperty="ScaleX" From="0.9" To="1" Duration="0:0:0.4">
+                                        <DoubleAnimation.EasingFunction>
+                                            <BackEase Amplitude="0.3" EasingMode="EaseOut"/>
+                                        </DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlayScale" Storyboard.TargetProperty="ScaleY" From="0.9" To="1" Duration="0:0:0.4">
+                                        <DoubleAnimation.EasingFunction>
+                                            <BackEase Amplitude="0.3" EasingMode="EaseOut"/>
+                                        </DoubleAnimation.EasingFunction>
+                                    </DoubleAnimation>
+                                    <DoubleAnimation Storyboard.TargetName="BlurFilter" Storyboard.TargetProperty="Radius" To="20" Duration="0:0:0.4"/>
+                                    <DoubleAnimation Storyboard.TargetName="FeedDimmer" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0:0:0.4"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentState}" Value="{x:Static vm:TerminalState.UnknownFace}">
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlay" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3"/>
+                                    <DoubleAnimation Storyboard.TargetName="BlurFilter" Storyboard.TargetProperty="Radius" To="20" Duration="0:0:0.4"/>
+                                    <DoubleAnimation Storyboard.TargetName="FeedDimmer" Storyboard.TargetProperty="Opacity" To="0.2" Duration="0:0:0.4"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding CurrentState}" Value="{x:Static vm:TerminalState.PersistentRecognition}">
+                        <DataTrigger.EnterActions>
+                            <BeginStoryboard>
+                                <Storyboard>
+                                    <DoubleAnimation Storyboard.TargetName="SuccessOverlay" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.5"/>
+                                    <DoubleAnimation Storyboard.TargetName="BlurFilter" Storyboard.TargetProperty="Radius" To="0" Duration="0:0:0.8"/>
+                                    <DoubleAnimation Storyboard.TargetName="FeedDimmer" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.8"/>
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </DataTrigger.EnterActions>
+                    </DataTrigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </ContentControl.Template>
+    </ContentControl>
 </UserControl>

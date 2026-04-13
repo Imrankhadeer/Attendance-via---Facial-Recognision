@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -20,7 +20,6 @@ namespace FaceAttendance.Services
         private InferenceSession? _detSession;
         private InferenceSession? _recSession;
         
-        // Config
         private const float DetThreshold = 0.5f;
         private const float NmsThreshold = 0.4f;
         private readonly int[] _detInputSize = new[] { 640, 640 }; // 640x640 is standard for SCRFD
@@ -67,10 +66,8 @@ namespace FaceAttendance.Services
                     using var ms = new MemoryStream(imageBytes);
                     using var originalImage = new Bitmap(ms);
                     
-                    // Preprocess
                     var (tensor, ratio, padX, padY) = PreprocessDetection(originalImage);
                     
-                    // Run Inference
                     var inputs = new List<NamedOnnxValue>
                     {
                         NamedOnnxValue.CreateFromTensor(_detSession.InputMetadata.Keys.First(), tensor)
@@ -87,7 +84,6 @@ namespace FaceAttendance.Services
                     
                     var detections = DecodeScrfdOutputs(results, ratio);
                     
-                    // NMS
                     return Nms(detections);
                 }
                 catch (Exception ex)

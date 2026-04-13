@@ -1,17 +1,31 @@
 using System;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FaceAttendance.Core.Interfaces;
+using FaceAttendance.Core.Models;
 using FaceAttendance.Services;
 
 namespace FaceAttendance.UI.ViewModels
 {
+    public enum TerminalState
+    {
+        Scanning,
+        Confirmed,
+        AlreadyMarked,
+        NoSession,
+        UnknownFace,
+        PersistentRecognition
+    }
+
     public partial class AttendanceViewModel : ObservableObject, IDisposable
     {
         private readonly ICameraService _cameraService;
@@ -28,15 +42,123 @@ namespace FaceAttendance.UI.ViewModels
         private string _lastRecognizedName = "-";
 
         [ObservableProperty]
-        private string _confidenceScore = "-";
+        private bool _isAttendanceMarked;
+
+        [ObservableProperty]
+        private string _markedStudentName = "";
+
+        [ObservableProperty]
+        private string _statusTitle = "";
+
+        [ObservableProperty]
+        private string _statusMessage = "";
+
+        [ObservableProperty]
+        private TerminalState _currentState = TerminalState.Scanning;
+
+        [ObservableProperty]
+        private string _currentTime = "";
+        
+        // Manual Override Properties
+        [ObservableProperty]
+        private bool _isManualOverrideOpen;
+
+        [ObservableProperty]
+        private string _searchText = "";
+        
+        public ObservableCollection<Student> AllStudents { get; } = new();
+        public ICollectionView FilteredStudents { get; }
+
+        private int _lastIdentifiedUserId = -1;
+        private DateTime _lastInteractionTime;
 
         public AttendanceViewModel(ICameraService cameraService, AttendanceService attendanceService)
         {
             _cameraService = cameraService;
             _attendanceService = attendanceService;
             
+            FilteredStudents = CollectionViewSource.GetDefaultView(AllStudents);
+            FilteredStudents.Filter = FilterStudents;
+            
             _cameraService.FrameCaptured += OnFrameCaptured;
             _cameraService.StartService();
+        }
+
+        partial void OnSearchTextChanged(string value)
+        {
+            FilteredStudents.Refresh();
+        }
+
+        private bool FilterStudents(object obj)
+        {
+            if (obj is Student student)
+            {
+                if (string.IsNullOrWhiteSpace(SearchText))
+                    return true;
+                
+                return student.Name.Contains(SearchText, StringComparison.OrdinalIgnoreCase) || 
+                       (!string.IsNullOrEmpty(student.StudentId) && student.StudentId.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+            }
+            return false;
+        }
+
+        [RelayCommand]
+        private void OpenManualOverride()
+        {
+            // Populate the list from cached students if empty
+            if (AllStudents.Count == 0)
+            {
+                foreach(var s in _attendanceService.GetAllCachedStudents())
+                {
+                    AllStudents.Add(s);
+                }
+            }
+            SearchText = "";
+            IsManualOverrideOpen = true;
+        }
+
+        [RelayCommand]
+        private async Task MarkManualAttendanceAsync(Student student)
+        {
+            if (student == null) return;
+            
+            IsManualOverrideOpen = false;
+            
+            var (success, message) = await _attendanceService.ManualMarkAttendanceAsync(student.Id);
+            
+            _ = System.Windows.Application.Current.Dispatcher.InvokeAsync(async () => 
+            {
+                MarkedStudentName = student.Name;
+                LastRecognizedName = student.Name;
+                
+                if (message == "Attendance Marked")
+                {
+                    StatusTitle = "ATTENDANCE MARKED (MANUAL)";
+                    StatusMessage = "";
+                    CurrentState = TerminalState.Confirmed;
+                }
+                else if (message == "Already Marked")
+                {
+                    StatusTitle = "ALREADY RECORDED";
+                    StatusMessage = "Your attendance has already been marked for today.";
+                    CurrentState = TerminalState.AlreadyMarked;
+                }
+                else 
+                {
+                    StatusTitle = "NO ACTIVE SESSION";
+                    StatusMessage = "There is no active session for this student right now.";
+                    CurrentState = TerminalState.NoSession;
+                }
+                
+                _lastIdentifiedUserId = student.Id;
+                _lastInteractionTime = DateTime.Now;
+
+                await Task.Delay(4000);
+                if (CurrentState == TerminalState.Confirmed || CurrentState == TerminalState.AlreadyMarked || CurrentState == TerminalState.NoSession)
+                {
+                    CurrentState = TerminalState.PersistentRecognition;
+                }
+            });
         }
 
         private void OnFrameCaptured(object? sender, byte[] bytes)
@@ -52,10 +174,10 @@ namespace FaceAttendance.UI.ViewModels
             // or stick to the "Process periodically" model and just draw *last known* boxes?
             // Let's try processing periodically and drawing on that specific frame.
             
-            if (_isProcessing) 
+            if (_isProcessing || IsAttendanceMarked) 
             {
-                 // Show raw feed if processing
-                 UpdateImage(bytes);
+                 // Show raw feed if processing, or keep current frozen frame if marked
+                 if (!IsAttendanceMarked) UpdateImage(bytes);
                  return;
             }
 
@@ -93,29 +215,120 @@ namespace FaceAttendance.UI.ViewModels
                             g.DrawString(info, font, brush, face.Box.X, face.Box.Y - size.Height);
 
                             // Update ViewModel properties for side panel (just show first match)
-                            if (student != null)
-                            {
-                               _ = System.Windows.Application.Current.Dispatcher.InvokeAsync(() => 
-                               {
-                                   LastRecognizedName = student.Name;
-                                   ConfidenceScore = confidence.ToString("P1");
-                                   ResultMessage = sessionStatus;
-                               });
-                            }
+                             if (student != null)
+                             {
+                                bool isNewPerson = student.Id != _lastIdentifiedUserId;
+                                
+                                // Re-trigger logic: if same person but 5 seconds have passed, allow re-triggering animation if we weren't already showing them
+                                if (!isNewPerson && (DateTime.Now - _lastInteractionTime).TotalSeconds > 5 && CurrentState == TerminalState.PersistentRecognition)
+                                {
+                                    isNewPerson = true;
+                                }
+
+                                if (isNewPerson)
+                                {
+                                    _lastIdentifiedUserId = student.Id;
+                                    _lastInteractionTime = DateTime.Now;
+                                }
+
+                                _ = System.Windows.Application.Current.Dispatcher.InvokeAsync(async () => 
+                                {
+                                    LastRecognizedName = student.Name;
+                                    CurrentTime = DateTime.Now.ToString("HH:mm:ss");
+
+                                    if (isNewPerson)
+                                    {
+                                        MarkedStudentName = student.Name;
+                                        
+                                        if (sessionStatus == "Attendance Marked")
+                                        {
+                                            StatusTitle = "ATTENDANCE MARKED";
+                                            StatusMessage = "";
+                                            CurrentState = TerminalState.Confirmed;
+                                            
+                                            // Confirmed (Success) animation takes 4 seconds then goes to Persistent
+                                            await Task.Delay(4000);
+                                            if (CurrentState == TerminalState.Confirmed)
+                                            {
+                                                CurrentState = TerminalState.PersistentRecognition;
+                                            }
+                                        }
+                                        else if (alreadyMarked)
+                                        {
+                                            StatusTitle = "ALREADY RECORDED";
+                                            StatusMessage = "Your attendance has already been marked for today.";
+                                            CurrentState = TerminalState.AlreadyMarked;
+                                            // STAY in AlreadyMarked as long as face is there (no auto-fading to Persistent)
+                                        }
+                                        else if (sessionStatus == "No Active Session")
+                                        {
+                                            StatusTitle = "NO ACTIVE SESSION";
+                                            StatusMessage = "You do not have an active class session right now.";
+                                            CurrentState = TerminalState.NoSession;
+                                            // STAY in NoSession as long as face is there
+                                        }
+                                    }
+                                    else
+                                    {
+                                        // If they were already in a persistent feedback state, keep it there
+                                        if (CurrentState != TerminalState.Confirmed && 
+                                            CurrentState != TerminalState.AlreadyMarked && 
+                                            CurrentState != TerminalState.NoSession &&
+                                            CurrentState != TerminalState.UnknownFace)
+                                        {
+                                            CurrentState = TerminalState.PersistentRecognition;
+                                        }
+                                    }
+                                });
+                             }
+                             else
+                             {
+                                // Face detected but student is null (Unknown)
+                                _ = System.Windows.Application.Current.Dispatcher.InvokeAsync(() => 
+                                {
+                                    if (CurrentState != TerminalState.Confirmed) // Don't interrupt a success message
+                                    {
+                                        StatusTitle = "UNKNOWN FACE";
+                                        StatusMessage = "We couldn't identify you. Please ensure your face is well-lit.";
+                                        LastRecognizedName = "Unknown";
+                                        CurrentState = TerminalState.UnknownFace;
+                                    }
+                                });
+                             }
                         }
 
                         // Save drawn bitmap to bytes for display
-                        using var outStream = new MemoryStream();
-                        bitmap.Save(outStream, ImageFormat.Bmp);
-                        UpdateImage(outStream.ToArray());
+                        UpdateImage(bytes);
                     }
                     else
                     {
+                        // No face detected
+                        if (_lastIdentifiedUserId != -1)
+                        {
+                            _lastIdentifiedUserId = -1;
+                             _ = System.Windows.Application.Current.Dispatcher.InvokeAsync(async () => 
+                             {
+                                 // Subtle delay before resetting to avoid flicker on blink
+                                 await Task.Delay(500);
+                                 if (_lastIdentifiedUserId == -1)
+                                 {
+                                     CurrentState = TerminalState.Scanning;
+                                     StatusTitle = "SYSTEM READY";
+                                     StatusMessage = "Please step into the camera range.";
+                                     LastRecognizedName = "-";
+                                 }
+                             });
+                        }
+                        else if (CurrentState == TerminalState.Scanning && string.IsNullOrEmpty(StatusTitle))
+                        {
+                             _ = System.Windows.Application.Current.Dispatcher.InvokeAsync(() => 
+                             {
+                                 StatusTitle = "SYSTEM READY";
+                                 StatusMessage = "Please step into the camera range.";
+                             });
+                        }
+                        
                         UpdateImage(bytes);
-                         _ = System.Windows.Application.Current.Dispatcher.InvokeAsync(() => 
-                         {
-                             ResultMessage = "Scanning...";
-                         });
                     }
                 }
                 catch (Exception ex)

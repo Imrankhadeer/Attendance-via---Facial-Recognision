@@ -4,47 +4,92 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
+             d:DesignHeight="700" d:DesignWidth="1100">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*"/>
-            <ColumnDefinition Width="1*"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="400"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Camera Feed -->
-        <Border BorderBrush="Gray" BorderThickness="1" Margin="0,0,10,0">
-            <StackPanel VerticalAlignment="Center">
-                 <!-- Image control for camera feed -->
-                 <Image Source="{Binding CameraFeed}" Stretch="Uniform" Height="400"/>
-                 <TextBlock Text="Camera Feed" HorizontalAlignment="Center" Margin="5"/>
-            </StackPanel>
+        <!-- CAMERA AREA -->
+        <Border Grid.Column="0" Style="{StaticResource ModernCard}" Margin="0,0,30,0">
+            <Grid>
+                <Image Source="{Binding CameraFeed}" Stretch="UniformToFill">
+                    <Image.Clip>
+                        <RectangleGeometry Rect="0,0,2000,2000" RadiusX="12" RadiusY="12"/>
+                    </Image.Clip>
+                </Image>
+                
+                <Border Background="#44000000" VerticalAlignment="Top" Height="40" Margin="10" CornerRadius="8" HorizontalAlignment="Left" Padding="15,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="8" Height="8" Fill="#FF4757" Margin="0,0,10,0"/>
+                        <TextBlock Text="REGISTRATION CAMERA" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Center student's face in the frame" 
+                           Foreground="White" VerticalAlignment="Bottom" HorizontalAlignment="Center" 
+                           Margin="0,0,0,20" FontSize="14" FontWeight="SemiBold">
+                    <TextBlock.Effect>
+                        <DropShadowEffect BlurRadius="4" ShadowDepth="1"/>
+                    </TextBlock.Effect>
+                </TextBlock>
+            </Grid>
         </Border>
 
-        <!-- Form -->
-        <StackPanel Grid.Column="1" Margin="10">
-            <TextBlock Text="Register New Student" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
+        <!-- FORM AREA -->
+        <Border Grid.Column="1" Style="{StaticResource ModernCard}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="New Enrollment" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,5"/>
+                    <TextBlock Text="Fill in student details below." FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,25"/>
 
-            <TextBlock Text="Full Name"/>
-            <TextBox Text="{Binding StudentName, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,10" Padding="5"/>
+                    <TextBlock Text="FULL NAME" Style="{StaticResource ModernLabel}"/>
+                    <TextBox Text="{Binding StudentName, UpdateSourceTrigger=PropertyChanged}"/>
 
-            <TextBlock Text="Student ID"/>
-            <TextBox Text="{Binding StudentId, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,10" Padding="5"/>
+                    <TextBlock Text="STUDENT ID" Style="{StaticResource ModernLabel}"/>
+                    <TextBox Text="{Binding StudentId, UpdateSourceTrigger=PropertyChanged}"/>
 
-            <TextBlock Text="Course (e.g. CSE)"/>
-            <TextBox Text="{Binding Course, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,10" Padding="5"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="COURSE" Style="{StaticResource ModernLabel}"/>
+                            <TextBox Text="{Binding Course, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                            <TextBlock Text="YEAR" Style="{StaticResource ModernLabel}"/>
+                            <TextBox Text="{Binding Year, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
 
-            <TextBlock Text="Year"/>
-            <TextBox Text="{Binding Year, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,10" Padding="5"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="SEMESTER" Style="{StaticResource ModernLabel}"/>
+                            <TextBox Text="{Binding Semester, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                            <TextBlock Text="GROUP" Style="{StaticResource ModernLabel}"/>
+                            <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
 
-            <TextBlock Text="Semester"/>
-            <TextBox Text="{Binding Semester, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,10" Padding="5"/>
+                    <Button Content="Capture &amp; Enroll" 
+                            Command="{Binding CaptureAndRegisterCommand}" 
+                            Style="{StaticResource ModernButton}" 
+                            Height="50" Margin="0,30,0,10"/>
 
-            <TextBlock Text="Group (e.g. Regular)"/>
-            <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,10" Padding="5"/>
-
-            <Button Content="Capture &amp; Register" Command="{Binding CaptureAndRegisterCommand}" Padding="10" Margin="0,20,0,10" Background="#3498DB" Foreground="White" FontWeight="Bold"/>
-
-            <TextBlock Text="{Binding StatusMessage}" Foreground="Red" TextWrapping="Wrap" FontSize="14"/>
-        </StackPanel>
+                    <Border CornerRadius="8" Padding="12" Background="#FFF3F3" Visibility="{Binding StatusMessage, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding StatusMessage}" Foreground="#D63031" FontSize="12" TextWrapping="Wrap"/>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
     </Grid>
 </UserControl>

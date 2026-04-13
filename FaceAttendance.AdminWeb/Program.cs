@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using FaceAttendance.Core.Interfaces;
 using FaceAttendance.Data.Repositories;
 using Microsoft.AspNetCore.Builder;
@@ -8,7 +8,6 @@ using Microsoft.Extensions.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
@@ -23,14 +22,12 @@ builder.Services.AddSingleton<IAttendanceRepository, AttendanceRepository>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
-// app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 // Expose the Desktop "img" folder as a static path so the Web app can render the face thumbnails

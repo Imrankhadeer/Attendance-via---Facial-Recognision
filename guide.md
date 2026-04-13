@@ -30,32 +30,38 @@ cd "Attendance-via---Facial-Recognision"
 ## 🗄️ Step 2: Database Setup
 
 ### Option A: Automated Setup (Recommended)
-1.  Install the required Python library:
+This is the easiest way to set up your PostgreSQL database.
+1.  **Install requirements**: Run the following in your terminal:
     ```powershell
     pip install psycopg2-binary
     ```
-2.  Open `setup_database.py` and ensure the `DB_PASSWORD` matches your PostgreSQL password.
-3.  Run the setup script:
+2.  **Configuration**: Open `setup_database.py` and update the `DB_PASSWORD` variable (line 12) if your PostgreSQL password is not `yourpassword`.
+3.  **Run the script**:
     ```powershell
     python setup_database.py
     ```
+    *This will create the `face_attendance` database and all necessary tables automatically.*
 
 ### Option B: Manual Setup
-1.  Open your PostgreSQL management tool (like pgAdmin).
+1.  Open **pgAdmin 4** or your preferred PostgreSQL tool.
 2.  Create a new database named `face_attendance`.
-3.  Run the SQL script located at: `FaceAttendance.Data/Scripts/schema.sql`.
+3.  Open the Query Tool and execute the SQL script from: `FaceAttendance.Data/Scripts/schema.sql`.
 
 ---
 
-## 🧠 Step 3: AI Model Setup
+## 🧠 Step 3: AI Model Setup (Buffalo_l)
 
-The system uses the **InsightFace Buffalo_l** model for face detection and recognition.
+The system relies on the **InsightFace Buffalo_l** model suite for high-accuracy face detection and recognition. Due to their size, these files are **excluded from Git** to keep the repository lightweight.
 
-1.  Ensure the folder `FaceAttendance.UI/buffalo_l` exists.
-2.  Inside that folder, you should have:
-    *   `det_10g.onnx` (Detection)
-    *   `w600k_r50.onnx` (Recognition)
-3.  *Note: These files are typically large. If they are missing after cloning, you must download the Buffalo_l package from the InsightFace model zoo and place them in that folder.*
+1.  **Create the directory**: Ensure the folder `FaceAttendance.UI/buffalo_l` exists.
+2.  **Download & Place Files**: You need to place the following `.onnx` files inside that folder:
+    *   `det_10g.onnx` (~17 MB) - Face Detection
+    *   `w600k_r50.onnx` (~174 MB) - Face Recognition
+    *   `1k3d68.onnx` (~143 MB) - Landmark Detection
+    *   `2d106det.onnx` (~5 MB) - Secondary detection
+    *   `genderage.onnx` (~1.3 MB) - Attribute analysis
+3.  **Download Source**: You can download these from the official [InsightFace Releases](https://github.com/deepinsight/insightface/releases/tag/v0.7) (look for `buffalo_l.zip`).
+4.  **Verification**: After placing them, ensure they are set to "Copy to Output Directory" in Visual Studio if they don't appear in your `bin` folder.
 
 ---
 
@@ -105,5 +111,3 @@ dotnet run
 *   **Model Load Error**: Check if the `.onnx` files are in the `bin/Debug/net8.0-windows/buffalo_l` directory after building.
 
 ---
-
-**Happy Coding!** 🚀

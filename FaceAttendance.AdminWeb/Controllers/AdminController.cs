@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using FaceAttendance.Core.Interfaces;
 using FaceAttendance.Core.Models;
@@ -84,7 +84,6 @@ namespace FaceAttendance.AdminWeb.Controllers
             return View(records);
         }
 
-        // --- FACULTY MANAGEMENT ---
         public async Task<IActionResult> Faculties()
         {
             var faculties = await _repository.GetAllFacultiesAsync();
